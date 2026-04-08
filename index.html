@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="育成ログ">
+<title>育成ログ — Life RPG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #080c14;
+    --surface: rgba(255,255,255,0.03);
+    --border: rgba(255,255,255,0.08);
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --dim: #475569;
+  }
+  body {
+    background: var(--bg);
+    background-image: radial-gradient(ellipse at 20% 20%, #1e3a5f22 0%, transparent 60%), radial-gradient(ellipse at 80% 80%, #2d1b6922 0%, transparent 60%);
+    min-height: 100vh;
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    color: var(--text);
+    padding: 32px 16px 64px;
+  }
+  .header { max-width: 960px; margin: 0 auto 32px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; }
+  .header-eyebrow { font-family: 'Share Tech Mono', monospace; font-size: 11px; letter-spacing: 4px; color: var(--dim); text-transform: uppercase; margin-bottom: 4px; }
+  .header-title { font-size: 34px; font-weight: 900; letter-spacing: -1px; color: #f1f5f9; line-height: 1; }
+  .header-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .header-stats { display: flex; gap: 20px; align-items: center; }
+  .header-stat { text-align: center; }
+  .header-stat-num { font-family: 'Share Tech Mono', monospace; font-size: 28px; font-weight: 700; color: #f1f5f9; line-height: 1; }
+  .header-stat-num.gold { color: #fbbf24; }
+  .header-stat-label { font-size: 11px; color: var(--dim); }
+  .btn-reset { background: transparent; border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px; color: var(--dim); cursor: pointer; font-size: 12px; font-family: inherit; }
+  .grid { max-width: 960px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; }
+  .card { position: relative; background: var(--surface); border-radius: 20px; padding: 24px; overflow: hidden; }
+  .card.burst { animation: burst-flash 0.5s ease; }
+  @keyframes burst-flash { 0% { box-shadow: none; } 40% { box-shadow: 0 0 40px var(--card-color, #60a5fa); } 100% { box-shadow: none; } }
+  .card-particles { position: absolute; inset: 0; pointer-events: none; }
+  .particle { position: absolute; border-radius: 50%; opacity: 0.2; animation: float-p 4s ease-in-out infinite alternate; }
+  @keyframes float-p { from { transform: translateY(0); } to { transform: translateY(-14px); } }
+  .card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .card-icon { font-size: 26px; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 14px; border: 1px solid; flex-shrink: 0; }
+  .card-name { font-weight: 700; font-size: 18px; color: #f1f5f9; }
+  .card-sub { font-size: 12px; opacity: 0.8; }
+  .card-lv { font-family: 'Share Tech Mono', monospace; font-size: 30px; font-weight: 700; line-height: 1; margin-top: 2px; }
+  .rebirth-badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; border: 1px solid; margin-left: 8px; vertical-align: middle; }
+  .card-total { margin-left: auto; text-align: right; }
+  .card-total-label { font-size: 11px; color: var(--muted); }
+  .card-total-val { font-family: 'Share Tech Mono', monospace; font-size: 15px; color: #94a3b8; }
+  .exp-track { height: 10px; background: rgba(255,255,255,0.07); border-radius: 99px; overflow: hidden; margin-bottom: 6px; }
+  .exp-fill { height: 100%; border-radius: 99px; transition: width 0.6s cubic-bezier(.4,0,.2,1); }
+  .exp-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 20px; }
+  .btn-rebirth { width: 100%; padding: 11px; margin-bottom: 14px; border-radius: 12px; border: 2px solid; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit; animation: pulse-btn 1.5s ease-in-out infinite; }
+  @keyframes pulse-btn { 0%,100% { opacity:1; } 50% { opacity:0.6; } }
+  .actions { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .btn-action { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; cursor: pointer; color: var(--text); font-size: 13px; font-family: inherit; text-align: left; }
+  .btn-action:active { transform: scale(0.98); }
+  .btn-action-exp { font-family: 'Share Tech Mono', monospace; font-size: 13px; flex-shrink: 0; margin-left: 8px; }
+  .custom-row { display: flex; gap: 8px; }
+  .custom-input { flex: 1; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; color: var(--text); font-size: 13px; font-family: inherit; outline: none; }
+  .custom-input::placeholder { color: var(--dim); }
+  .btn-custom { border-radius: 10px; padding: 8px 16px; border: 1px solid; font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .log-section { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+  .log-title { font-size: 11px; color: var(--dim); margin-bottom: 8px; }
+  .log-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 4px; flex-wrap: wrap; }
+  .log-time { font-family: 'Share Tech Mono', monospace; color: #334155; }
+  .log-badge { font-size: 11px; padding: 1px 6px; border-radius: 99px; }
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #1e293b; border: 1px solid #fbbf2466; color: #fbbf24; padding: 12px 24px; border-radius: 14px; z-index: 1000; font-size: 14px; font-weight: 700; box-shadow: 0 8px 32px rgba(251,191,36,0.2); animation: slide-in 0.3s ease; white-space: nowrap; display: none; }
+  @keyframes slide-in { from { opacity:0; transform:translate(-50%,-16px); } to { opacity:1; transform:translate(-50%,0); } }
+  .footer { max-width: 960px; margin: 32px auto 0; text-align: center; font-family: 'Share Tech Mono', monospace; font-size: 12px; color: #1e293b; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <div class="header-eyebrow">Life RPG</div>
+    <h1 class="header-title">育成ログ</h1>
+    <p class="header-sub">行動が経験値になる。あなたはビルド中。</p>
+  </div>
+  <div class="header-stats">
+    <div class="header-stat">
+      <div class="header-stat-num" id="total-lv">3</div>
+      <div class="header-stat-label">合計Lv</div>
+    </div>
+    <div class="header-stat" id="rebirth-stat" style="display:none">
+      <div class="header-stat-num gold" id="total-rebirths">0</div>
+      <div class="header-stat-label">転生回数</div>
+    </div>
+    <button class="btn-reset" onclick="resetAll()">リセット</button>
+  </div>
+</div>
+<div class="grid" id="grid"></div>
+<div class="toast" id="toast"></div>
+<div class="footer">失敗 → EXP +30 ／ 成功 → EXP +50 ／ どちらも経験値になる</div>
+<script>
+const STATS = {
+  知力: { icon: "📖", color: "#60a5fa", sub: "CPA勉強", actions: [
+    { label: "問題を解く（普通）", exp: 1.0 },
+    { label: "問題を解く（難問）", exp: 1.5 },
+    { label: "模試・演習（1回）", exp: 20.0 },
+    { label: "テキスト読解（10分）", exp: 0.8 },
+  ]},
+  技術: { icon: "✏️", color: "#a78bfa", sub: "イラスト", actions: [
+    { label: "練習（10分）", exp: 1.0 },
+    { label: "新構図・初挑戦（10分）", exp: 1.5 },
+    { label: "完成絵を仕上げる", exp: 30.0 },
+    { label: "X投稿用完成", exp: 40.0 },
+  ]},
+  精神: { icon: "🔥", color: "#34d399", sub: "習慣・継続", actions: [
+    { label: "スクワット（1回）", exp: 0.5 },
+    { label: "習慣を守った（1日）", exp: 5.0 },
+    { label: "ストレッチ・瞑想（10分）", exp: 2.0 },
+    { label: "連続継続ボーナス（7日）", exp: 25.0 },
+  ]},
+};
+function calcRequired(lv) {
+  if (lv <= 20) return 100;
+  if (lv <= 50) return 100 + lv * 5;
+  return 100 + lv * 10;
+}
+function initStat() { return { lv: 1, exp: 0, totalExp: 0, logs: [] }; }
+function loadState() {
+  try { const s = localStorage.getItem("life-rpg-v2"); if (s) return JSON.parse(s); } catch {}
+  return { 知力: initStat(), 技術: initStat(), 精神: initStat(), rebirths: { 知力: 0, 技術: 0, 精神: 0 } };
+}
+let state = loadState();
+function save() { localStorage.setItem("life-rpg-v2", JSON.stringify(state)); }
+function addExp(name, amount) {
+  const rb = state.rebirths[name] || 0;
+  const mult = 1 + rb * 0.1;
+  const earned = Math.round(amount * mult * 10) / 10;
+  let s = state[name];
+  s.exp += earned;
+  s.totalExp = Math.round((s.totalExp + earned) * 10) / 10;
+  const events = [];
+  while (s.exp >= calcRequired(s.lv)) {
+    s.exp -= calcRequired(s.lv);
+    s.lv++;
+    events.push(s.lv === 100 ? "rebirth_ready" : "levelup");
+  }
+  const t = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+  s.logs.unshift({ time: t, earned, lv: s.lv, events });
+  s.logs = s.logs.slice(0, 30);
+  save();
+  renderCard(name);
+  renderHeader();
+  const card = document.getElementById("card-" + name);
+  card.style.setProperty("--card-color", STATS[name].color);
+  card.classList.remove("burst");
+  void card.offsetWidth;
+  card.classList.add("burst");
+}
+function rebirth(name) {
+  state.rebirths[name] = (state.rebirths[name] || 0) + 1;
+  const rb = state.rebirths[name];
+  state[name] = { ...initStat(), logs: state[name].logs };
+  save(); renderCard(name); renderHeader();
+  showToast("✨ " + name + "が転生！EXP倍率 ×" + (1 + rb * 0.1).toFixed(1) + " になった！");
+}
+function resetAll() {
+  if (!confirm("全データをリセットしますか？")) return;
+  state = { 知力: initStat(), 技術: initStat(), 精神: initStat(), rebirths: { 知力: 0, 技術: 0, 精神: 0 } };
+  save(); Object.keys(STATS).forEach(renderCard); renderHeader();
+}
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.display = "none"; }, 3000);
+}
+function renderHeader() {
+  const total = Object.keys(STATS).reduce((s, k) => s + state[k].lv, 0);
+  document.getElementById("total-lv").textContent = total;
+  const rb = Object.values(state.rebirths).reduce((a, b) => a + b, 0);
+  const el = document.getElementById("rebirth-stat");
+  if (rb > 0) { el.style.display = "block"; document.getElementById("total-rebirths").textContent = rb; }
+  else el.style.display = "none";
+}
+function renderCard(name) {
+  const m = STATS[name]; const s = state[name];
+  const rb = state.rebirths[name] || 0;
+  const req = calcRequired(s.lv);
+  const pct = Math.min(100, (s.exp / req) * 100);
+  const mult = (1 + rb * 0.1).toFixed(1);
+  const rebirthBtn = s.lv >= 100 ? '<button class="btn-rebirth" onclick="rebirth(\'' + name + '\')" style="background:' + m.color + '22;border-color:' + m.color + ';color:' + m.color + '">⚡ 転生する（Lv100到達！EXP倍率UP）</button>' : "";
+  const rebirthBadge = rb > 0 ? '<span class="rebirth-badge" style="background:' + m.color + '18;color:' + m.color + ';border-color:' + m.color + '44">転生' + rb + '回 EXP×' + mult + '</span>' : "";
+  const actions = m.actions.map(a => '<button class="btn-action" onclick="addExp(\'' + name + '\',' + a.exp + ')"><span>' + a.label + '</span><span class="btn-action-exp" style="color:' + m.color + '">+' + a.exp + 'EXP</span></button>').join("");
+  const logs = s.logs.slice(0, 4).map(l => {
+    const badges = l.events.map(ev => ev === "rebirth_ready" ? '<span class="log-badge" style="background:#fbbf2422;color:#fbbf24">🌟 転生可能！</span>' : '<span class="log-badge" style="background:' + m.color + '22;color:' + m.color + '">Lv.' + l.lv + ' UP!</span>').join("");
+    return '<div class="log-item"><span class="log-time">' + l.time + '</span><span style="color:' + m.color + '">+' + l.earned + 'EXP</span>' + badges + '</div>';
+  }).join("");
+  const logSection = s.logs.length ? '<div class="log-section"><div class="log-title">最近の記録</div>' + logs + '</div>' : "";
+  const particles = [0,1,2,3,4,5].map(i => '<div class="particle" style="width:' + (4+(i%3)*2) + 'px;height:' + (4+(i%3)*2) + 'px;background:' + m.color + ';left:' + (10+i*15) + '%;top:' + (20+(i*13)%60) + '%;animation-delay:' + (i*0.4) + 's;animation-duration:' + (3+i) + 's"></div>').join("");
+  document.getElementById("card-" + name).innerHTML =
+    '<div class="card-particles">' + particles + '</div>' +
+    '<div class="card-head"><div class="card-icon" style="background:' + m.color + '18;border-color:' + m.color + '44">' + m.icon + '</div>' +
+    '<div><div><span class="card-name">' + name + '</span> <span class="card-sub" style="color:' + m.color + '">' + m.sub + '</span></div>' +
+    '<div><span class="card-lv" style="color:' + m.color + '">Lv.' + s.lv + '</span>' + rebirthBadge + '</div></div>' +
+    '<div class="card-total"><div class="card-total-label">累計EXP</div><div class="card-total-val">' + s.totalExp.toFixed(1) + '</div></div></div>' +
+    '<div class="exp-track"><div class="exp-fill" style="width:' + pct + '%;background:linear-gradient(90deg,' + m.color + '88,' + m.color + ');box-shadow:0 0 8px ' + m.color + '88"></div></div>' +
+    '<div class="exp-meta"><span>' + s.exp.toFixed(1) + ' EXP</span><span>次まで ' + (req - s.exp).toFixed(1) + '</span><span>必要 ' + req + '</span></div>' +
+    rebirthBtn +
+    '<div class="actions">' + actions + '</div>' +
+    '<div class="custom-row"><input class="custom-input" id="custom-' + name + '" type="number" placeholder="カスタムEXP" min="0.1" step="0.1"><button class="btn-custom" onclick="addCustom(\'' + name + '\')" style="background:' + m.color + '22;border-color:' + m.color + '55;color:' + m.color + '">追加</button></div>' +
+    logSection;
+}
+function addCustom(name) {
+  const el = document.getElementById("custom-" + name);
+  const v = parseFloat(el.value);
+  if (!v || v <= 0) return;
+  addExp(name, v); el.value = "";
+}
+function init() {
+  const grid = document.getElementById("grid");
+  Object.keys(STATS).forEach(name => {
+    const div = document.createElement("div");
+    div.className = "card"; div.id = "card-" + name;
+    grid.appendChild(div); renderCard(name);
+  });
+  renderHeader();
+}
+init();
+</script>
+</body>
+</html>
